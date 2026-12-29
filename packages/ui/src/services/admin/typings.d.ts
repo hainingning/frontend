@@ -334,7 +334,17 @@ declare namespace API {
     description: string;
   };
 
+  type BackupRule = {
+    enabled: boolean;
+    label: string;
+    server_id: number;
+    node_ids: number[];
+    limit_bytes: number;
+    version: number;
+  };
+
   type CreateSubscribeRequest = {
+    backup_rule?: BackupRule;
     name: string;
     language: string;
     description: string;
@@ -1933,6 +1943,7 @@ declare namespace API {
   };
 
   type ResetUserSubscribeTrafficRequest = {
+    request_id?: string;
     user_subscribe_id: number;
   };
 
@@ -2099,6 +2110,7 @@ declare namespace API {
   };
 
   type Subscribe = {
+    backup_rule?: BackupRule;
     id: number;
     name: string;
     language: string;
@@ -2165,6 +2177,7 @@ declare namespace API {
   };
 
   type SubscribeItem = {
+    backup_rule?: BackupRule;
     id?: number;
     name?: string;
     language?: string;
@@ -2433,6 +2446,7 @@ declare namespace API {
   };
 
   type UpdateSubscribeRequest = {
+    backup_rule?: BackupRule;
     id: number;
     name: string;
     language: string;
@@ -2574,7 +2588,17 @@ declare namespace API {
     all: UserStatistics;
   };
 
+  type BackupUsage = {
+    label: string;
+    limit_bytes: number;
+    used_bytes: number;
+    remaining_bytes: number;
+    available: boolean;
+  };
+
   type UserSubscribe = {
+    backup?: BackupUsage;
+    main_available?: boolean;
     id: number;
     user_id: number;
     order_id: number;

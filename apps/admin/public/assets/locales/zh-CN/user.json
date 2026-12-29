@@ -1,4 +1,8 @@
 {
+  "resetBoth": "重置两份流量",
+  "resetBothConfirm": "仅清零这份订阅的主流量和备用流量已用量，不更换订阅地址，也不延长有效期。确定继续吗？",
+  "backupOnly": "仅备用可用",
+  "backupRemaining": "备用剩余 / 额度",
   "accountEnable": "账户启用",
   "add": "添加",
   "administrator": "管理员",

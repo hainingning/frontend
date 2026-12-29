@@ -1,4 +1,8 @@
 {
+  "resetBoth": "Reset both allowances",
+  "resetBothConfirm": "Clear main and backup usage for this subscription? Its address and expiration date will not change.",
+  "backupOnly": "Backup only",
+  "backupRemaining": "Backup remaining / limit",
   "accountEnable": "Account Enable",
   "add": "Add",
   "administrator": "Administrator",

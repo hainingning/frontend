@@ -81,6 +81,7 @@ export default function SubscribeTable() {
       const revision = pending.revision;
       const payload = {
         ...pending.item,
+        backup_rule: undefined,
         // The list API represents an empty node tag as [""]. Sending that value
         // back makes the server clear the explicitly selected nodes.
         node_tags: pending.item.node_tags?.filter(Boolean),

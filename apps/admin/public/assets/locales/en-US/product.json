@@ -1,4 +1,15 @@
 {
+  "backup": {
+    "title": "Backup traffic",
+    "label": "Display name",
+    "limit": "GB per subscription per cycle",
+    "server": "Select a backup server",
+    "empty": "No nodes on this server",
+    "disabled": "Unavailable",
+    "help": "These nodes share a separate allowance that resets with the plan. Exclude this server from regular nodes and tags. Turning backup off and on keeps existing usage.",
+    "invalid": "Check the allowance, server and nodes. Use letters, numbers, spaces, dots, underscores or hyphens in the name.",
+    "conflict": "Regular nodes or tags already cover the backup server: {{nodes}}"
+  },
   "cancel": "Cancel",
   "confirm": "Confirm",
   "confirmDelete": "Are you sure you want to delete?",

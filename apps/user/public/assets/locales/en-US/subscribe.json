@@ -1,4 +1,5 @@
 {
+  "resetBoth": "Payment resets both main and backup usage.",
   "balanceRecharge": "Balance Recharge",
   "billing": {
     "billingTitle": "Product Billing",

@@ -1237,7 +1237,17 @@ declare namespace API {
     timestamp: number;
   };
 
+  type BackupUsage = {
+    label: string;
+    limit_bytes: number;
+    used_bytes: number;
+    remaining_bytes: number;
+    available: boolean;
+  };
+
   type UserSubscribe = {
+    backup?: BackupUsage;
+    main_available?: boolean;
     id: number;
     user_id: number;
     order_id: number;

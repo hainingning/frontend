@@ -70,7 +70,7 @@
   "registrationEndDate": "Registration End Date",
   "registrationStartDate": "Registration Start Date",
   "resetTraffic": "Reset Traffic",
-  "resetTrafficDescription": "Whether to reset subscription used traffic",
+  "resetTrafficDescription": "Clear main and any backup usage for the selected subscriptions.",
   "scheduledSend": "Schedule Send",
   "scheduledSendTimeMustBeLater": "Scheduled send time must be later than current time",
   "scheduleSend": "Schedule Send",

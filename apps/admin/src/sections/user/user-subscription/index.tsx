@@ -17,6 +17,7 @@ import {
   deleteUserSubscribe,
   getUserSubscribe,
   resetUserSubscribeToken,
+  resetUserSubscribeTraffic,
   toggleUserSubscribeStatus,
   updateUserSubscribe,
 } from "@workspace/ui/services/admin/user";
@@ -113,6 +114,12 @@ export default function UserSubscription({ userId }: { userId: number }) {
                 variant: "destructive",
               },
             };
+            if (
+              row.original.backup?.available &&
+              row.original.main_available === false
+            ) {
+              return <Badge variant="secondary">{t("backupOnly")}</Badge>;
+            }
             const statusInfo = statusMap[displayStatus] || {
               label: "Unknown",
               variant: "outline",
@@ -142,6 +149,22 @@ export default function UserSubscription({ userId }: { userId: number }) {
           cell: ({ row }) => (
             <Display type="traffic" unlimited value={row.getValue("traffic")} />
           ),
+        },
+        {
+          accessorKey: "backup",
+          header: t("backupRemaining"),
+          cell: ({ row }) => {
+            const backup = row.original.backup;
+            return backup ? (
+              <span className="whitespace-nowrap">
+                {backup.label} ·{" "}
+                <Display type="traffic" value={backup.remaining_bytes} /> /{" "}
+                <Display type="traffic" value={backup.limit_bytes} />
+              </span>
+            ) : (
+              "—"
+            );
+          },
         },
         {
           accessorKey: "speed_limit",
@@ -234,6 +257,7 @@ function RowMoreActions({
   refresh: () => void;
 }) {
   const triggerRef = useRef<HTMLButtonElement>(null);
+  const resetBothRef = useRef<HTMLButtonElement>(null);
   const resetTokenRef = useRef<HTMLButtonElement>(null);
   const toggleStatusRef = useRef<HTMLButtonElement>(null);
   const deleteRef = useRef<HTMLButtonElement>(null);
@@ -266,7 +290,22 @@ function RowMoreActions({
           >
             {t("resetToken", "Reset Subscription Address")}
           </DropdownMenuItem>
+          {row.backup && (row.status === 1 || row.status === 2) && (
+            <DropdownMenuItem
+              onSelect={(e) => {
+                e.preventDefault();
+                resetBothRef.current?.click();
+              }}
+            >
+              {t("resetBoth")}
+            </DropdownMenuItem>
+          )}
           <DropdownMenuItem
+            disabled={
+              row.status !== 1 &&
+              row.status !== 5 &&
+              !(row.status === 2 && row.backup?.available)
+            }
             onSelect={(e) => {
               e.preventDefault();
               toggleStatusRef.current?.click();
@@ -329,6 +368,23 @@ function RowMoreActions({
       </DropdownMenu>
 
       {/* Hidden triggers for confirm dialogs */}
+      {row.backup && (
+        <ConfirmButton
+          cancelText={t("cancel", "Cancel")}
+          confirmText={t("confirm", "Confirm")}
+          description={t("resetBothConfirm")}
+          onConfirm={async () => {
+            await resetUserSubscribeTraffic({
+              user_subscribe_id: row.id,
+              request_id: crypto.randomUUID(),
+            });
+            toast.success(t("updateSuccess", "Updated successfully"));
+            refresh();
+          }}
+          title={t("resetBoth")}
+          trigger={<Button className="hidden" ref={resetBothRef} />}
+        />
+      )}
       <ConfirmButton
         cancelText={t("cancel", "Cancel")}
         confirmText={t("confirm", "Confirm")}

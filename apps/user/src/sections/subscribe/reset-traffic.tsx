@@ -19,11 +19,13 @@ import { useGlobalStore } from "@/stores/global";
 import PaymentMethods from "./payment-methods";
 
 interface ResetTrafficProps {
+  hasBackup?: boolean;
   id: number;
   replacement?: number;
 }
 export default function ResetTraffic({
   id,
+  hasBackup,
   replacement,
 }: Readonly<ResetTrafficProps>) {
   const { t } = useTranslation("subscribe");
@@ -59,7 +61,9 @@ export default function ResetTraffic({
         <DialogHeader>
           <DialogTitle>{t("resetTrafficTitle", "Reset Traffic")}</DialogTitle>
           <DialogDescription>
-            {t("resetTrafficDescription", "Reset your subscription traffic")}
+            {hasBackup
+              ? t("resetBoth")
+              : t("resetTrafficDescription", "Reset your subscription traffic")}
           </DialogDescription>
         </DialogHeader>
         <div className="flex flex-col justify-between text-sm">

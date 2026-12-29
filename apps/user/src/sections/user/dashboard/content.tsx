@@ -222,8 +222,21 @@ export default function Content() {
             // 如果过期时间为0，说明是永久订阅，不应该显示过期状态
             const isActuallyExpired =
               item.status === 3 && item.expire_time !== 0;
+            const backupText = () => {
+              if (!item.backup || isActuallyExpired) return "";
+              if (!item.backup.available) {
+                return item.backup.remaining_bytes === 0
+                  ? t("backupEmpty")
+                  : t("backupUnavailable");
+              }
+              return item.main_available === false
+                ? t("backupOnly")
+                : t("backupHint", { label: item.backup.label });
+            };
             const shouldShowWatermark =
-              item.status === 2 || item.status === 4 || isActuallyExpired;
+              (item.status === 2 && !item.backup?.available) ||
+              item.status === 4 ||
+              isActuallyExpired;
 
             return (
               <Card
@@ -260,11 +273,11 @@ export default function Content() {
                               left: `${left}%`,
                             }}
                           >
-                            {
-                              statusWatermarks[
-                                item.status as keyof typeof statusWatermarks
-                              ]
-                            }
+                            {item.status === 2 && item.backup
+                              ? t("trafficExhausted")
+                              : statusWatermarks[
+                                  item.status as keyof typeof statusWatermarks
+                                ]}
                           </span>
                         );
                       })}
@@ -322,6 +335,7 @@ export default function Content() {
                         </AlertDialogContent>
                       </AlertDialog>
                       <ResetTraffic
+                        hasBackup={Boolean(item.backup)}
                         id={item.id}
                         replacement={item.subscribe.replacement}
                       />
@@ -390,6 +404,30 @@ export default function Content() {
                       </span>
                     </li>
                   </ul>
+                  {item.backup && !isActuallyExpired && (
+                    <div className="mt-4 space-y-1 rounded-lg bg-muted/50 px-4 py-3 text-sm">
+                      <div className="flex flex-wrap items-baseline justify-between gap-2">
+                        <span className="font-medium">
+                          {item.backup.label} · {t("backupTraffic")}
+                        </span>
+                        <span className="font-semibold tabular-nums">
+                          {t("backupRemaining")}{" "}
+                          <Display
+                            type="traffic"
+                            value={item.backup.remaining_bytes}
+                          />{" "}
+                          /{" "}
+                          <Display
+                            type="traffic"
+                            value={item.backup.limit_bytes}
+                          />
+                        </span>
+                      </div>
+                      <div className="text-muted-foreground">
+                        {backupText()}
+                      </div>
+                    </div>
+                  )}
                   <Separator className="mt-4" />
                   <Accordion
                     className="w-full"

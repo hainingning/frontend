@@ -70,7 +70,7 @@
   "registrationEndDate": "注册结束日期",
   "registrationStartDate": "注册开始日期",
   "resetTraffic": "重置流量",
-  "resetTrafficDescription": "是否重置订阅已用流量",
+  "resetTrafficDescription": "同时清零所选订阅的主流量和已配置的备用流量。",
   "scheduledSend": "定时发送",
   "scheduledSendTimeMustBeLater": "定时发送时间必须晚于当前时间",
   "scheduleSend": "定时发送",

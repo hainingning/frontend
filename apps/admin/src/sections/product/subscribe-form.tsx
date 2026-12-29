@@ -45,7 +45,7 @@ import {
   unitConversion,
 } from "@workspace/ui/utils/unit-conversions";
 import { CreditCard, Server, Settings } from "lucide-react";
-import { assign, shake } from "radash";
+import { assign, isEqual, shake } from "radash";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
@@ -53,6 +53,7 @@ import { toast } from "sonner";
 import { z } from "zod";
 import { useGlobalStore } from "@/stores/global";
 import { useNode } from "@/stores/node";
+import { BackupRuleField } from "./backup-rule";
 
 interface SubscribeFormProps<T> {
   onSubmit: (data: T) => Promise<boolean> | boolean;
@@ -96,6 +97,16 @@ export default function SubscribeForm<T extends Record<string, any>>({
   const updateTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   const formSchema = z.object({
+    backup_rule: z
+      .object({
+        enabled: z.boolean(),
+        label: z.string(),
+        server_id: z.number(),
+        node_ids: z.array(z.number()),
+        limit_bytes: z.number(),
+        version: z.number(),
+      })
+      .optional(),
     name: z.string(),
     description: z.string().optional(),
     unit_price: z.number(),
@@ -256,11 +267,48 @@ export default function SubscribeForm<T extends Record<string, any>>({
   );
 
   async function handleSubmit(data: { [x: string]: any }) {
+    data.node_tags = data.node_tags?.filter(Boolean);
+    const rule: API.BackupRule | undefined = data.backup_rule;
+    if (rule?.enabled) {
+      if (
+        !(
+          /^[\p{L}\p{N} ._-]{1,32}$/u.test(rule.label.trim()) &&
+          Number.isSafeInteger(rule.limit_bytes)
+        ) ||
+        rule.limit_bytes <= 0 ||
+        !rule.server_id ||
+        !rule.node_ids.length
+      ) {
+        toast.error(t("backup.invalid"));
+        return;
+      }
+      const conflicts = nodes.filter(
+        (n) =>
+          n.server_id === rule.server_id &&
+          (data.nodes?.includes(n.id) ||
+            n.tags?.some((tag) => data.node_tags?.includes(tag)))
+      );
+      if (conflicts.length) {
+        toast.error(
+          t("backup.conflict", {
+            nodes: conflicts.map((n) => n.name).join(", "),
+          })
+        );
+        return;
+      }
+    }
+    if (
+      isEqual(rule, initialValues?.backup_rule) ||
+      !(rule?.enabled || initialValues?.backup_rule)
+    ) {
+      data.backup_rule = undefined;
+    }
     const bool = await onSubmit(data as T);
     if (bool) setOpen(false);
   }
 
-  const { getAllAvailableTags, getNodesByTag, getNodesWithoutTags } = useNode();
+  const { nodes, getAllAvailableTags, getNodesByTag, getNodesWithoutTags } =
+    useNode();
 
   const tagGroups = getAllAvailableTags();
 
@@ -904,6 +952,16 @@ export default function SubscribeForm<T extends Record<string, any>>({
                 </TabsContent>
 
                 <TabsContent className="space-y-4" value="servers">
+                  <FormField
+                    control={form.control}
+                    name="backup_rule"
+                    render={({ field }) => (
+                      <BackupRuleField
+                        onChange={field.onChange}
+                        value={field.value}
+                      />
+                    )}
+                  />
                   <div className="space-y-6">
                     <FormField
                       control={form.control}
