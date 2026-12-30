@@ -35,7 +35,7 @@ export default function Renewal({ id, subscribe }: Readonly<RenewalProps>) {
   const [open, setOpen] = useState<boolean>(false);
   const [params, setParams] = useState<Partial<API.RenewalOrderRequest>>({
     quantity: 1,
-    payment: -1,
+    payment: 0,
     coupon: "",
     user_subscribe_id: id,
   });
@@ -43,7 +43,7 @@ export default function Renewal({ id, subscribe }: Readonly<RenewalProps>) {
   const lastSuccessOrderRef = useRef<any>(null);
 
   const { data: order } = useQuery({
-    enabled: !!subscribe.id && open,
+    enabled: !!subscribe.id && open && !!params.payment,
     queryKey: [
       "preCreateOrder",
       subscribe.id,
@@ -165,7 +165,7 @@ export default function Renewal({ id, subscribe }: Readonly<RenewalProps>) {
             </div>
             <Button
               className="sticky bottom-0 left-0 w-full md:relative md:mt-6"
-              disabled={loading}
+              disabled={loading || !params.payment}
               onClick={handleSubmit}
             >
               {loading && <LoaderCircle className="mr-2 animate-spin" />}

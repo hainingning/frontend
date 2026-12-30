@@ -37,14 +37,14 @@ export default function Purchase({
   const [params, setParams] = useState<Partial<API.PurchaseOrderRequest>>({
     quantity: 1,
     subscribe_id: 0,
-    payment: -1,
+    payment: 0,
     coupon: "",
   });
   const [loading, startTransition] = useTransition();
   const lastSuccessOrderRef = useRef<any>(null);
 
   const { data: order } = useQuery({
-    enabled: !!subscribe?.id,
+    enabled: !!subscribe?.id && !!params.payment,
     queryKey: [
       "preCreateOrder",
       subscribe?.id,
@@ -166,7 +166,7 @@ export default function Purchase({
             </div>
             <Button
               className="fixed bottom-0 left-0 w-full md:relative md:mt-6"
-              disabled={loading}
+              disabled={loading || !params.payment}
               onClick={handleSubmit}
             >
               {loading && <LoaderCircle className="mr-2 animate-spin" />}

@@ -34,11 +34,12 @@ export default function Recharge(
 
   const [params, setParams] = useState<API.RechargeOrderRequest>({
     amount: 0,
-    payment: 1,
+    payment: 0,
   });
 
   const hasNoPaymentMethods = availableMethodsCount === 0;
-  const isButtonDisabled = loading || !params.amount || hasNoPaymentMethods;
+  const isButtonDisabled =
+    loading || !params.amount || !params.payment || hasNoPaymentMethods;
 
   return (
     <Dialog onOpenChange={setOpen} open={open}>

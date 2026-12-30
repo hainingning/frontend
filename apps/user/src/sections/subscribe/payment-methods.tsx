@@ -32,20 +32,20 @@ const PaymentMethods: React.FC<PaymentMethodsProps> = ({
     queryFn: async () => {
       const { data } = await getAvailablePaymentMethods();
       const list = data.data?.list || [];
-      return balance ? list : list.filter((item) => item.id !== -1);
+      return balance
+        ? list
+        : list.filter((item) => item.platform !== "balance");
     },
   });
 
   // Only set a default when the current value is not a valid option.
   // This avoids resetting the user's selection on refetch (common on mobile).
-  // Prefer non-balance methods when possible.
+  // Default to balance for purchases and the first available gateway for recharge.
   useEffect(() => {
-    if (!data || data.length === 0) return;
-    const valid = data.some((m) => String(m.id) === String(value));
-    if (valid) return;
-
-    const preferred = data.find((m) => m.id !== -1)?.id ?? data[0]!.id;
-    onChange(preferred);
+    if (!data || data.some((m) => m.id === value)) return;
+    const preferred = data.find((m) => m.platform === "balance") ?? data[0];
+    const next = preferred?.id ?? 0;
+    if (next !== value) onChange(next);
   }, [data, onChange, value]);
 
   useEffect(() => {

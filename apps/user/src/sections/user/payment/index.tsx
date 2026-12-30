@@ -33,6 +33,14 @@ import { useGlobalStore } from "@/stores/global";
 import { encodeOrderNoForSearch } from "@/utils/order-no";
 import StripePayment from "./stripe";
 
+async function checkoutOrder(orderNo: string) {
+  const { data } = await purchaseCheckout({
+    orderNo,
+    returnUrl: `${window.location.origin}${window.location.pathname}#/payment?payment_return=1&order_no=${encodeOrderNoForSearch(orderNo)}`,
+  });
+  return data.data;
+}
+
 export default function Page() {
   const { t } = useTranslation("order");
   const { getUserInfo } = useGlobalStore();
@@ -53,10 +61,7 @@ export default function Page() {
     queryFn: async () => {
       const { data } = await queryOrderDetail({ order_no: order_no! });
       const detail = data?.data;
-      if (
-        detail?.status !== 1 &&
-        !(detail?.method === "EPayV2" && detail.status === 2)
-      ) {
+      if (detail?.status !== 1 && detail?.status !== 2) {
         getUserInfo();
         setEnabled(false);
       }
@@ -65,40 +70,43 @@ export default function Page() {
     refetchInterval: 3000,
   });
 
-  const isYifut = data?.method === "EPayV2";
-  const processing = isYifut && data.status === 2;
+  useEffect(() => {
+    if (data?.status !== 2) return;
+    const timer = window.setTimeout(() => setEnabled(false), 120_000);
+    return () => window.clearTimeout(timer);
+  }, [data?.status, order_no]);
+
+  const canPay = data?.status === 1 && data.payment?.enable !== false;
   const retryPayment = useMutation({
-    mutationFn: async (orderNo: string) => {
-      const { data: checkout } = await purchaseCheckout({ orderNo });
-      return checkout.data?.checkout_url;
-    },
-    onSuccess: (url) => {
-      if (url && data?.status === 1) window.location.assign(url);
+    mutationFn: checkoutOrder,
+    onSuccess: (result, requestedOrder) => {
+      if (
+        requestedOrder === order_no &&
+        canPay &&
+        result?.type === "url" &&
+        result.checkout_url
+      ) {
+        window.location.assign(result.checkout_url);
+      }
     },
     retry: false,
   });
 
   const { data: payment } = useQuery({
-    enabled: !isPaymentReturn && !!order_no && data?.status === 1,
+    enabled: !isPaymentReturn && !!order_no && canPay,
     queryKey: ["purchaseCheckout", order_no],
     queryFn: async () => {
-      const { data } = await purchaseCheckout({
-        orderNo: order_no!,
-        returnUrl: `${window.location.origin}${window.location.pathname}#/payment?payment_return=1&order_no=${encodeOrderNoForSearch(order_no!)}`,
-      });
-      if (data.data?.type === "url" && data.data.checkout_url) {
-        paymentWindowRef.current = window.open(
-          data.data.checkout_url,
-          "_blank"
-        );
+      const checkout = await checkoutOrder(order_no!);
+      if (checkout?.type === "url" && checkout.checkout_url) {
+        paymentWindowRef.current = window.open(checkout.checkout_url, "_blank");
       }
-      return data?.data;
+      return checkout;
     },
     refetchOnReconnect: false,
     refetchOnWindowFocus: false,
     retry: false,
     staleTime: Number.POSITIVE_INFINITY,
-    gcTime: isYifut ? 0 : undefined,
+    gcTime: 0,
   });
 
   useEffect(() => {
@@ -128,7 +136,7 @@ export default function Page() {
         {minutes.toString().length === 1 ? `0${minutes}` : minutes} :{" "}
         {seconds.toString().length === 1 ? `0${seconds}` : seconds}
       </>
-    ) : isYifut || data?.method === "EPay" ? (
+    ) : payment?.type === "url" ? (
       t("paymentCheck", "Check the order before paying again.")
     ) : (
       t("timeExpired", "Time Expired")
@@ -216,7 +224,7 @@ export default function Page() {
       </Card>
       <Card className="order-1 flex flex-auto items-center justify-center xl:order-2">
         <CardContent className="py-16">
-          {processing && (
+          {data?.status === 2 && (
             <p className="text-center" role="status">
               {t(
                 "paymentProcessing",
@@ -224,12 +232,20 @@ export default function Page() {
               )}
             </p>
           )}
-          {isPaymentReturn && data?.status === 1 && isYifut && (
+          {data?.status === 1 && !canPay && (
+            <p className="text-center" role="status">
+              {t(
+                "paymentDisabled",
+                "This payment method is disabled. If you have paid, do not pay again."
+              )}
+            </p>
+          )}
+          {isPaymentReturn && canPay && (
             <p className="text-center" role="status">
               {t("paymentCheck", "Check the order before paying again.")}
             </p>
           )}
-          {!processing && data?.status && [2, 5].includes(data?.status) && (
+          {data?.status === 5 && (
             <div className="flex flex-col items-center gap-8 text-center">
               <h3 className="font-bold text-2xl tracking-tight">
                 {t("paymentSuccess", "Payment Success")}
@@ -252,52 +268,44 @@ export default function Page() {
               </div>
             </div>
           )}
-          {!isPaymentReturn &&
-            data?.status === 1 &&
-            payment?.type === "url" && (
-              <div className="flex flex-col items-center gap-8 text-center">
-                <h3 className="font-bold text-2xl tracking-tight">
-                  {t("waitingForPayment", "Waiting For Payment")}
-                </h3>
-                <p className="flex items-center font-bold text-3xl">
-                  {countdownDisplay}
-                </p>
-                <Icon
-                  className="text-7xl text-muted-foreground"
-                  icon="mdi:access-time"
-                />
-                <div className="flex gap-4">
-                  <Button
-                    disabled={retryPayment.isPending}
-                    onClick={() => {
-                      if (isYifut && order_no) {
-                        if (
-                          paymentWindowRef.current &&
-                          !paymentWindowRef.current.closed
-                        ) {
-                          paymentWindowRef.current.focus();
-                        } else {
-                          retryPayment.mutate(order_no);
-                        }
-                        return;
-                      }
-                      if (payment?.checkout_url) {
-                        window.location.href = payment?.checkout_url;
-                      }
-                    }}
-                  >
-                    {t("goToPayment", "Go To Payment")}
-                  </Button>
-                  <Button variant="outline">
-                    <Link to="/subscribe">
-                      {t("productList", "Product List")}
-                    </Link>
-                  </Button>
-                </div>
+          {!isPaymentReturn && canPay && payment?.type === "url" && (
+            <div className="flex flex-col items-center gap-8 text-center">
+              <h3 className="font-bold text-2xl tracking-tight">
+                {t("waitingForPayment", "Waiting For Payment")}
+              </h3>
+              <p className="flex items-center font-bold text-3xl">
+                {countdownDisplay}
+              </p>
+              <Icon
+                className="text-7xl text-muted-foreground"
+                icon="mdi:access-time"
+              />
+              <div className="flex gap-4">
+                <Button
+                  disabled={retryPayment.isPending}
+                  onClick={() => {
+                    if (
+                      paymentWindowRef.current &&
+                      !paymentWindowRef.current.closed
+                    ) {
+                      paymentWindowRef.current.focus();
+                    } else if (order_no) {
+                      retryPayment.mutate(order_no);
+                    }
+                  }}
+                >
+                  {t("goToPayment", "Go To Payment")}
+                </Button>
+                <Button variant="outline">
+                  <Link to="/subscribe">
+                    {t("productList", "Product List")}
+                  </Link>
+                </Button>
               </div>
-            )}
+            </div>
+          )}
 
-          {data?.status === 1 && payment?.type === "qr" && (
+          {canPay && payment?.type === "qr" && (
             <div className="flex flex-col items-center gap-8 text-center">
               <h3 className="font-bold text-2xl tracking-tight">
                 {t("scanToPay", "Scan To Pay")}
@@ -328,7 +336,7 @@ export default function Page() {
             </div>
           )}
 
-          {data?.status === 1 && payment?.type === "stripe" && (
+          {canPay && payment?.type === "stripe" && (
             <div className="flex flex-col items-center gap-8 text-center">
               <h3 className="font-bold text-2xl tracking-tight">
                 {t("waitingForPayment", "Waiting For Payment")}

@@ -1547,6 +1547,7 @@ declare namespace API {
 
   type PaymentMethod = {
     id: number;
+    enable?: boolean;
     name: string;
     platform: string;
     description: string;

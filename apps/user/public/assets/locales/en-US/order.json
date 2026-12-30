@@ -12,6 +12,7 @@
   "payment": "Payment",
   "paymentAmount": "Amount",
   "paymentMethod": "Payment Method",
+  "paymentDisabled": "This payment method is disabled. You cannot start another payment for this order. If you have paid, do not pay again.",
   "paymentSuccess": "Payment Successful",
   "paymentCheck": "Check the order status. If you have paid, do not pay again.",
   "paymentProcessing": "Payment received. Processing your order. Please do not pay again.",

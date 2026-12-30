@@ -38,7 +38,7 @@ export default function Content({
   const [params, setParams] = useState<API.PortalPurchaseRequest>({
     quantity: 1,
     subscribe_id: 0,
-    payment: -1,
+    payment: 0,
     coupon: "",
     auth_type: "email",
     identifier: "",
@@ -316,7 +316,7 @@ export default function Content({
 
         <Button
           className="w-full"
-          disabled={!isEmailValid.valid || loading}
+          disabled={!isEmailValid.valid || loading || !params.payment}
           onClick={handleSubmit}
           size="lg"
         >

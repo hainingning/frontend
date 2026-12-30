@@ -14,6 +14,7 @@
   "paymentCheck": "请先核对订单状态，如已付款请勿重复支付。",
   "paymentProcessing": "已收到付款，正在处理订单，请勿重复支付。",
   "paymentMethod": "支付方式",
+  "paymentDisabled": "此订单的支付方式已停用，无法重新发起付款。如已付款，请勿重复支付。",
   "paymentSuccess": "支付成功",
   "productList": "商品列表",
   "rechargeAmount": "充值金额",

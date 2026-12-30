@@ -52,14 +52,27 @@ export default function Order() {
             <CardDescription className="flex gap-2">
               {item.status === 1 ? (
                 <>
-                  <Link
-                    className={buttonVariants({ size: "sm" })}
-                    key="payment"
-                    search={{ order_no: item.order_no }}
-                    to="/payment"
-                  >
-                    {t("payment", "Payment")}
-                  </Link>
+                  {item.payment?.enable === false ? (
+                    <Link
+                      className={buttonVariants({
+                        size: "sm",
+                        variant: "outline",
+                      })}
+                      search={{ order_no: item.order_no }}
+                      to="/payment"
+                    >
+                      {t("detail", "Detail")}
+                    </Link>
+                  ) : (
+                    <Link
+                      className={buttonVariants({ size: "sm" })}
+                      key="payment"
+                      search={{ order_no: item.order_no }}
+                      to="/payment"
+                    >
+                      {t("payment", "Payment")}
+                    </Link>
+                  )}
                   <Button
                     aria-busy={closing === item.order_no}
                     disabled={!!closing}
