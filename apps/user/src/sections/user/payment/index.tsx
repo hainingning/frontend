@@ -1,6 +1,6 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { Badge } from "@workspace/ui/components/badge";
 import { Button } from "@workspace/ui/components/button";
@@ -52,13 +52,30 @@ export default function Page() {
     queryKey: ["queryOrderDetail", order_no],
     queryFn: async () => {
       const { data } = await queryOrderDetail({ order_no: order_no! });
-      if (data?.data?.status !== 1) {
+      const detail = data?.data;
+      if (
+        detail?.status !== 1 &&
+        !(detail?.method === "EPayV2" && detail.status === 2)
+      ) {
         getUserInfo();
         setEnabled(false);
       }
       return data?.data;
     },
     refetchInterval: 3000,
+  });
+
+  const isYifut = data?.method === "EPayV2";
+  const processing = isYifut && data.status === 2;
+  const retryPayment = useMutation({
+    mutationFn: async (orderNo: string) => {
+      const { data: checkout } = await purchaseCheckout({ orderNo });
+      return checkout.data?.checkout_url;
+    },
+    onSuccess: (url) => {
+      if (url && data?.status === 1) window.location.assign(url);
+    },
+    retry: false,
   });
 
   const { data: payment } = useQuery({
@@ -81,6 +98,7 @@ export default function Page() {
     refetchOnWindowFocus: false,
     retry: false,
     staleTime: Number.POSITIVE_INFINITY,
+    gcTime: isYifut ? 0 : undefined,
   });
 
   useEffect(() => {
@@ -110,6 +128,8 @@ export default function Page() {
         {minutes.toString().length === 1 ? `0${minutes}` : minutes} :{" "}
         {seconds.toString().length === 1 ? `0${seconds}` : seconds}
       </>
+    ) : isYifut || data?.method === "EPay" ? (
+      t("paymentCheck", "Check the order before paying again.")
     ) : (
       t("timeExpired", "Time Expired")
     );
@@ -196,7 +216,20 @@ export default function Page() {
       </Card>
       <Card className="order-1 flex flex-auto items-center justify-center xl:order-2">
         <CardContent className="py-16">
-          {data?.status && [2, 5].includes(data?.status) && (
+          {processing && (
+            <p className="text-center" role="status">
+              {t(
+                "paymentProcessing",
+                "Payment received. Processing your order."
+              )}
+            </p>
+          )}
+          {isPaymentReturn && data?.status === 1 && isYifut && (
+            <p className="text-center" role="status">
+              {t("paymentCheck", "Check the order before paying again.")}
+            </p>
+          )}
+          {!processing && data?.status && [2, 5].includes(data?.status) && (
             <div className="flex flex-col items-center gap-8 text-center">
               <h3 className="font-bold text-2xl tracking-tight">
                 {t("paymentSuccess", "Payment Success")}
@@ -219,36 +252,50 @@ export default function Page() {
               </div>
             </div>
           )}
-          {data?.status === 1 && payment?.type === "url" && (
-            <div className="flex flex-col items-center gap-8 text-center">
-              <h3 className="font-bold text-2xl tracking-tight">
-                {t("waitingForPayment", "Waiting For Payment")}
-              </h3>
-              <p className="flex items-center font-bold text-3xl">
-                {countdownDisplay}
-              </p>
-              <Icon
-                className="text-7xl text-muted-foreground"
-                icon="mdi:access-time"
-              />
-              <div className="flex gap-4">
-                <Button
-                  onClick={() => {
-                    if (payment?.checkout_url) {
-                      window.location.href = payment?.checkout_url;
-                    }
-                  }}
-                >
-                  {t("goToPayment", "Go To Payment")}
-                </Button>
-                <Button variant="outline">
-                  <Link to="/subscribe">
-                    {t("productList", "Product List")}
-                  </Link>
-                </Button>
+          {!isPaymentReturn &&
+            data?.status === 1 &&
+            payment?.type === "url" && (
+              <div className="flex flex-col items-center gap-8 text-center">
+                <h3 className="font-bold text-2xl tracking-tight">
+                  {t("waitingForPayment", "Waiting For Payment")}
+                </h3>
+                <p className="flex items-center font-bold text-3xl">
+                  {countdownDisplay}
+                </p>
+                <Icon
+                  className="text-7xl text-muted-foreground"
+                  icon="mdi:access-time"
+                />
+                <div className="flex gap-4">
+                  <Button
+                    disabled={retryPayment.isPending}
+                    onClick={() => {
+                      if (isYifut && order_no) {
+                        if (
+                          paymentWindowRef.current &&
+                          !paymentWindowRef.current.closed
+                        ) {
+                          paymentWindowRef.current.focus();
+                        } else {
+                          retryPayment.mutate(order_no);
+                        }
+                        return;
+                      }
+                      if (payment?.checkout_url) {
+                        window.location.href = payment?.checkout_url;
+                      }
+                    }}
+                  >
+                    {t("goToPayment", "Go To Payment")}
+                  </Button>
+                  <Button variant="outline">
+                    <Link to="/subscribe">
+                      {t("productList", "Product List")}
+                    </Link>
+                  </Button>
+                </div>
               </div>
-            </div>
-          )}
+            )}
 
           {data?.status === 1 && payment?.type === "qr" && (
             <div className="flex flex-col items-center gap-8 text-center">

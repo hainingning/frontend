@@ -11,6 +11,8 @@
   "orderNumber": "订单编号",
   "payment": "支付",
   "paymentAmount": "支付金额",
+  "paymentCheck": "请先核对订单状态，如已付款请勿重复支付。",
+  "paymentProcessing": "已收到付款，正在处理订单，请勿重复支付。",
   "paymentMethod": "支付方式",
   "paymentSuccess": "支付成功",
   "productList": "商品列表",

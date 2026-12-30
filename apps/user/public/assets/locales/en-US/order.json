@@ -13,6 +13,8 @@
   "paymentAmount": "Amount",
   "paymentMethod": "Payment Method",
   "paymentSuccess": "Payment Successful",
+  "paymentCheck": "Check the order status. If you have paid, do not pay again.",
+  "paymentProcessing": "Payment received. Processing your order. Please do not pay again.",
   "productList": "Product List",
   "rechargeAmount": "Recharge Amount",
   "resetPrice": "Reset Price",
