@@ -15,7 +15,7 @@ import {
 } from "@workspace/ui/composed/pro-list/pro-list";
 import { closeOrder, queryOrderList } from "@workspace/ui/services/user/order";
 import { formatDate } from "@workspace/ui/utils/formatting";
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Display } from "@/components/display";
 
@@ -38,6 +38,7 @@ export default function Order() {
   };
 
   const ref = useRef<ProListActions>(null);
+  const [closing, setClosing] = useState<string>();
   return (
     <ProList<API.OrderDetail, Record<string, unknown>>
       action={ref}
@@ -60,10 +61,20 @@ export default function Order() {
                     {t("payment", "Payment")}
                   </Link>
                   <Button
+                    aria-busy={closing === item.order_no}
+                    disabled={!!closing}
                     key="cancel"
                     onClick={async () => {
-                      await closeOrder({ orderNo: item.order_no });
-                      ref.current?.refresh();
+                      if (closing) return;
+                      setClosing(item.order_no);
+                      try {
+                        await closeOrder({ orderNo: item.order_no });
+                      } catch {
+                        // The request interceptor displays the gateway-specific result.
+                      } finally {
+                        setClosing(undefined);
+                        ref.current?.refresh();
+                      }
                     }}
                     size="sm"
                     variant="destructive"

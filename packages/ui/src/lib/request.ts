@@ -143,6 +143,18 @@ function handleError(response: {
       "components:error.60007",
       "Insufficient inventory, please try again later or contact the administrator."
     ),
+    61006: t(
+      "components:error.61006",
+      "This payment link cannot be cancelled. If you have paid, do not pay again."
+    ),
+    61007: t(
+      "components:error.61007",
+      "Payment status is being checked. Please do not pay again."
+    ),
+    61008: t(
+      "components:error.61008",
+      "Payment received. Please refresh the order."
+    ),
     70001: t(
       "components:error.70001",
       "Incorrect verification code, please re-enter."
