@@ -3,7 +3,6 @@ import { useEffect } from "react";
 import { useGlobalStore } from "@/stores/global";
 import { GlobalMap } from "./global-map";
 import { Hero } from "./hero";
-import { ProductShowcase } from "./product-showcase";
 import { Stats } from "./stats";
 
 export default function Main() {
@@ -34,7 +33,6 @@ export default function Main() {
     <main className="container space-y-16">
       <Hero />
       <Stats />
-      <ProductShowcase />
       <GlobalMap />
     </main>
   );
