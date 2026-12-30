@@ -7,7 +7,7 @@ export async function closeOrder(
   body: API.CloseOrderRequest,
   options?: { [key: string]: any }
 ) {
-  return request<API.Response & { data?: any }>(
+  return request<API.Response & { data?: { cancel_pending: boolean } }>(
     `${import.meta.env.VITE_API_PREFIX || ""}/v1/public/order/close`,
     {
       method: "POST",

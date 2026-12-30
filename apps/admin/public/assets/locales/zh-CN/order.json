@@ -1,5 +1,7 @@
 {
   "amount": "金额",
+  "cancelPending": "取消处理中",
+  "retryCancellation": "重试取消",
   "couponDiscount": "优惠券折扣",
   "discount": "折扣金额",
   "feeAmount": "手续费",

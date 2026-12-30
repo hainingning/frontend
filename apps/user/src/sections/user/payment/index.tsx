@@ -31,6 +31,7 @@ import { SubscribeBilling } from "@/sections/subscribe/billing";
 import { SubscribeDetail } from "@/sections/subscribe/detail";
 import { useGlobalStore } from "@/stores/global";
 import { encodeOrderNoForSearch } from "@/utils/order-no";
+import { CancellationPending } from "./cancellation-pending";
 import StripePayment from "./stripe";
 
 async function checkoutOrder(orderNo: string) {
@@ -47,7 +48,6 @@ export default function Page() {
   const order_no = useOrderNo();
   const isPaymentReturn = useIsPaymentReturn();
   const [enabled, setEnabled] = useState<boolean>(!!order_no);
-  const paymentWindowRef = usePaymentWindow(order_no);
 
   useEffect(() => {
     if (order_no) {
@@ -55,7 +55,7 @@ export default function Page() {
     }
   }, [order_no]);
 
-  const { data } = useQuery({
+  const { data, isFetchedAfterMount, isSuccess } = useQuery({
     enabled: enabled && !!order_no,
     queryKey: ["queryOrderDetail", order_no],
     queryFn: async () => {
@@ -67,7 +67,9 @@ export default function Page() {
       }
       return data?.data;
     },
-    refetchInterval: 3000,
+    refetchOnMount: "always",
+    refetchInterval: (query) =>
+      query.state.data?.cancel_pending ? 30_000 : 3000,
   });
 
   useEffect(() => {
@@ -76,7 +78,16 @@ export default function Page() {
     return () => window.clearTimeout(timer);
   }, [data?.status, order_no]);
 
-  const canPay = data?.status === 1 && data.payment?.enable !== false;
+  const paymentWindowRef = usePaymentWindow(
+    order_no,
+    Boolean(data?.cancel_pending || (data?.status && data.status !== 1))
+  );
+  const canPay =
+    isFetchedAfterMount &&
+    isSuccess &&
+    data?.status === 1 &&
+    !data.cancel_pending &&
+    data.payment?.enable !== false;
   const retryPayment = useMutation({
     mutationFn: checkoutOrder,
     onSuccess: (result, requestedOrder) => {
@@ -95,9 +106,13 @@ export default function Page() {
   const { data: payment } = useQuery({
     enabled: !isPaymentReturn && !!order_no && canPay,
     queryKey: ["purchaseCheckout", order_no],
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const checkout = await checkoutOrder(order_no!);
-      if (checkout?.type === "url" && checkout.checkout_url) {
+      if (
+        !signal.aborted &&
+        checkout?.type === "url" &&
+        checkout.checkout_url
+      ) {
         paymentWindowRef.current = window.open(checkout.checkout_url, "_blank");
       }
       return checkout;
@@ -110,16 +125,16 @@ export default function Page() {
   });
 
   useEffect(() => {
-    if (!(data?.status && [2, 5].includes(data.status))) return;
-
-    paymentWindowRef.current?.close();
-    paymentWindowRef.current = null;
-
-    if (isPaymentReturn && order_no) {
+    if (
+      data?.status &&
+      [2, 5].includes(data.status) &&
+      isPaymentReturn &&
+      order_no
+    ) {
       notifyPaymentSuccess(order_no);
       window.close();
     }
-  }, [data?.status, isPaymentReturn, order_no, paymentWindowRef]);
+  }, [data?.status, isPaymentReturn, order_no]);
 
   const [countDown, formattedRes] = useCountDown({
     targetDate:
@@ -149,7 +164,7 @@ export default function Page() {
           <div className="grid gap-0.5">
             <CardTitle className="flex flex-col text-lg">
               {t("orderNumber", "Order Number")}
-              <span>{data?.orderNo}</span>
+              <span>{data?.order_no}</span>
             </CardTitle>
             <CardDescription>
               {t("createdAt", "Created At")}: {formatDate(data?.created_at)}
@@ -232,14 +247,17 @@ export default function Page() {
               )}
             </p>
           )}
-          {data?.status === 1 && !canPay && (
-            <p className="text-center" role="status">
-              {t(
-                "paymentDisabled",
-                "This payment method is disabled. If you have paid, do not pay again."
-              )}
-            </p>
-          )}
+          {data?.cancel_pending && <CancellationPending />}
+          {data?.status === 1 &&
+            !data.cancel_pending &&
+            data.payment?.enable === false && (
+              <p className="text-center" role="status">
+                {t(
+                  "paymentDisabled",
+                  "This payment method is disabled. If you have paid, do not pay again."
+                )}
+              </p>
+            )}
           {isPaymentReturn && canPay && (
             <p className="text-center" role="status">
               {t("paymentCheck", "Check the order before paying again.")}

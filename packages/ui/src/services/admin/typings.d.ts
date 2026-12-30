@@ -1478,6 +1478,7 @@ declare namespace API {
   };
 
   type Order = {
+    cancel_pending?: boolean;
     id: number;
     user_id: number;
     order_no: string;

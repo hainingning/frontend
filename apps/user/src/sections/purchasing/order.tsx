@@ -28,6 +28,7 @@ import { useOrderNo } from "@/hooks/use-order-no";
 import { usePaymentWindow } from "@/hooks/use-payment-window";
 import { SubscribeBilling } from "@/sections/subscribe/billing";
 import { SubscribeDetail } from "@/sections/subscribe/detail";
+import { CancellationPending } from "@/sections/user/payment/cancellation-pending";
 import StripePayment from "@/sections/user/payment/stripe";
 import { useGlobalStore } from "@/stores/global";
 import { setAuthorization } from "@/utils/common";
@@ -38,9 +39,8 @@ export default function Order() {
   const { getUserInfo } = useGlobalStore();
   const orderNo = useOrderNo();
   const [enabled, setEnabled] = useState<boolean>(false);
-  const paymentWindowRef = usePaymentWindow(orderNo);
 
-  const { data } = useQuery({
+  const { data, isFetchedAfterMount, isSuccess } = useQuery({
     enabled,
     queryKey: ["queryPurchaseOrder", orderNo],
     queryFn: async () => {
@@ -61,18 +61,33 @@ export default function Order() {
       }
       return data?.data;
     },
-    refetchInterval: 3000,
+    refetchOnMount: "always",
+    refetchInterval: (query) =>
+      query.state.data?.cancel_pending ? 30_000 : 3000,
   });
 
+  const paymentWindowRef = usePaymentWindow(
+    orderNo,
+    Boolean(data?.cancel_pending || (data?.status && data.status !== 1))
+  );
+  const canPay =
+    isFetchedAfterMount &&
+    isSuccess &&
+    data?.status === 1 &&
+    !data.cancel_pending;
   const { data: payment } = useQuery({
-    enabled: !!orderNo && data?.status === 1,
+    enabled: !!orderNo && canPay,
     queryKey: ["purchaseCheckout", orderNo],
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const { data } = await purchaseCheckout({
         orderNo: orderNo || "",
         returnUrl: `${window.location.origin}${window.location.pathname}#/payment?payment_return=1&order_no=${encodeOrderNoForSearch(orderNo || "")}`,
       });
-      if (data.data?.type === "url" && data.data?.checkout_url) {
+      if (
+        !signal.aborted &&
+        data.data?.type === "url" &&
+        data.data?.checkout_url
+      ) {
         paymentWindowRef.current = window.open(
           data.data.checkout_url,
           "_blank"
@@ -89,13 +104,6 @@ export default function Order() {
   useEffect(() => {
     setEnabled(Boolean(orderNo));
   }, [orderNo]);
-
-  useEffect(() => {
-    if (data?.status && [2, 5].includes(data.status)) {
-      paymentWindowRef.current?.close();
-      paymentWindowRef.current = null;
-    }
-  }, [data?.status]);
 
   const [countDown, formattedRes] = useCountDown({
     targetDate:
@@ -222,7 +230,8 @@ export default function Order() {
                 </div>
               </div>
             )}
-            {data?.status === 1 && payment?.type === "url" && (
+            {data?.cancel_pending && <CancellationPending />}
+            {canPay && payment?.type === "url" && (
               <div className="flex flex-col items-center gap-8 text-center">
                 <h3 className="font-bold text-2xl tracking-tight">
                   {t("waitingForPayment", "Waiting for Payment")}
@@ -253,7 +262,7 @@ export default function Order() {
               </div>
             )}
 
-            {data?.status === 1 && payment?.type === "qr" && (
+            {canPay && payment?.type === "qr" && (
               <div className="flex flex-col items-center gap-8 text-center">
                 <h3 className="font-bold text-2xl tracking-tight">
                   {t("scanToPay", "Scan to Pay")}
@@ -284,7 +293,7 @@ export default function Order() {
               </div>
             )}
 
-            {data?.status === 1 && payment?.type === "stripe" && (
+            {canPay && payment?.type === "stripe" && (
               <div className="flex flex-col items-center gap-8 text-center">
                 <h3 className="font-bold text-2xl tracking-tight">
                   {t("waitingForPayment", "Waiting for Payment")}

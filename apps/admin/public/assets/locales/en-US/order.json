@@ -1,5 +1,7 @@
 {
   "amount": "Amount",
+  "cancelPending": "Cancellation pending",
+  "retryCancellation": "Retry cancellation",
   "couponDiscount": "Coupon Discount",
   "discount": "Discount Amount",
   "feeAmount": "Fee Amount",

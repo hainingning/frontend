@@ -25,6 +25,15 @@ import { UserDetail } from "../user/user-detail";
 
 export default function Order() {
   const { t } = useTranslation("order");
+  const changeStatus = async (id: number, status: number) => {
+    try {
+      await updateOrderStatus({ id, status });
+    } catch {
+      // The interceptor displays gateway and payment errors.
+    } finally {
+      ref.current?.refresh();
+    }
+  };
 
   const statusOptions = [
     {
@@ -204,17 +213,27 @@ export default function Order() {
             const option = statusOptions.find(
               (opt) => opt.value === order.status
             );
+            if (order.cancel_pending) {
+              return (
+                <div className="flex items-center gap-2">
+                  <Badge variant="secondary">
+                    {t("cancelPending", "Cancellation pending")}
+                  </Badge>
+                  <Button
+                    onClick={() => changeStatus(order.id, 3)}
+                    size="sm"
+                    variant="outline"
+                  >
+                    {t("retryCancellation", "Retry cancellation")}
+                  </Button>
+                </div>
+              );
+            }
             if ([1, 3, 4].includes(row.getValue("status"))) {
               return (
                 <Combobox<number, false>
                   className={cn(option?.className)}
-                  onChange={async (value) => {
-                    await updateOrderStatus({
-                      id: order.id,
-                      status: value,
-                    });
-                    ref.current?.refresh();
-                  }}
+                  onChange={(value) => changeStatus(order.id, value)}
                   options={statusOptions}
                   placeholder={t("status.0", "Status")}
                   value={order.status}

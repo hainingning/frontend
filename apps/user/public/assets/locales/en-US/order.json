@@ -1,6 +1,8 @@
 {
   "balanceRecharge": "Balance Recharge",
   "cancel": "Cancel",
+  "cancelPending": "Cancellation pending",
+  "cancelPendingHint": "We received your cancellation request and are checking the payment. Please do not pay. If payment has succeeded, your order will be processed as usual.",
   "createdAt": "Created At",
   "detail": "Detail",
   "goToPayment": "Go to Payment",

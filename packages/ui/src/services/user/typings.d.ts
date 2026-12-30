@@ -483,6 +483,7 @@ declare namespace API {
   };
 
   type OrderDetail = {
+    cancel_pending?: boolean;
     id: number;
     user_id: number;
     order_no: string;
@@ -794,6 +795,7 @@ declare namespace API {
   };
 
   type QueryPurchaseOrderResponse = {
+    cancel_pending?: boolean;
     order_no: string;
     subscribe: Subscribe;
     quantity: number;

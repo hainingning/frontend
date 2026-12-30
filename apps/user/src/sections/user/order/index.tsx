@@ -17,6 +17,7 @@ import { closeOrder, queryOrderList } from "@workspace/ui/services/user/order";
 import { formatDate } from "@workspace/ui/utils/formatting";
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { toast } from "sonner";
 import { Display } from "@/components/display";
 
 export default function Order() {
@@ -50,7 +51,11 @@ export default function Order() {
               <p className="text-sm">{item.order_no}</p>
             </CardTitle>
             <CardDescription className="flex gap-2">
-              {item.status === 1 ? (
+              {closing === item.order_no ? (
+                <Button disabled size="sm">
+                  {t("cancelPending", "Cancellation pending")}
+                </Button>
+              ) : item.status === 1 && !item.cancel_pending ? (
                 <>
                   {item.payment?.enable === false ? (
                     <Link
@@ -74,19 +79,25 @@ export default function Order() {
                     </Link>
                   )}
                   <Button
-                    aria-busy={closing === item.order_no}
                     disabled={!!closing}
                     key="cancel"
                     onClick={async () => {
                       if (closing) return;
                       setClosing(item.order_no);
                       try {
-                        await closeOrder({ orderNo: item.order_no });
+                        const { data } = await closeOrder({
+                          orderNo: item.order_no,
+                        });
+                        if (data.data?.cancel_pending) {
+                          toast.info(
+                            t("cancelPending", "Cancellation pending")
+                          );
+                        }
                       } catch {
                         // The request interceptor displays the gateway-specific result.
                       } finally {
+                        await ref.current?.refresh();
                         setClosing(undefined);
-                        ref.current?.refresh();
                       }
                     }}
                     size="sm"
@@ -132,8 +143,10 @@ export default function Order() {
                   {t("status.0", "Status")}
                 </span>
                 <span>
-                  {statusMap[item.status] ||
-                    t(`status.${item.status}`, "Unknown Status")}
+                  {item.cancel_pending
+                    ? t("cancelPending", "Cancellation pending")
+                    : statusMap[item.status] ||
+                      t(`status.${item.status}`, "Unknown Status")}
                 </span>
               </li>
               <li className="font-semibold">
@@ -143,6 +156,14 @@ export default function Order() {
                 <time>{formatDate(item.created_at)}</time>
               </li>
             </ul>
+            {item.cancel_pending && (
+              <p className="mt-3 text-muted-foreground" role="status">
+                {t(
+                  "cancelPendingHint",
+                  "Checking payment status. Please do not pay."
+                )}
+              </p>
+            )}
           </CardContent>
         </Card>
       )}

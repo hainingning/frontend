@@ -1,6 +1,8 @@
 {
   "balanceRecharge": "余额充值",
   "cancel": "取消",
+  "cancelPending": "取消处理中",
+  "cancelPendingHint": "已收到取消申请，正在核对支付结果。请勿继续付款。若已支付成功，订单会正常处理。",
   "createdAt": "创建时间",
   "detail": "详情",
   "goToPayment": "去支付",
